@@ -23,4 +23,6 @@ data class ChatScreenMessage(
     val id: String,
     val role: MessageRole,
     val text: String,
+    val inputTokens: Int? = null,
+    val outputTokens: Int? = null,
 )

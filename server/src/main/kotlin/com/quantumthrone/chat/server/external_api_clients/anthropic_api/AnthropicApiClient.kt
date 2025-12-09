@@ -29,7 +29,7 @@ class AnthropicApiClient(private val anthropicApiKey: String) {
         }
     }
 
-    suspend fun messages(request: AnthropicApiRequest): String {
+    suspend fun messages(request: AnthropicApiRequest): AnthropicApiResponse {
         try {
             val httpResponse = client.post("https://api.anthropic.com/v1/messages") {
                 header("x-api-key", anthropicApiKey)
@@ -43,8 +43,7 @@ class AnthropicApiClient(private val anthropicApiKey: String) {
                 throw Exception("Anthropic server api error (${httpResponse.status.value}): $errorBody")
             }
 
-            val response: AnthropicApiResponse = httpResponse.body()
-            return response.content.firstOrNull()?.text ?: "No response from Anthropic server"
+            return httpResponse.body()
         } catch (e: Exception) {
             throw Exception("Failed to communicate with Anthropic server API: ${e.message}", e)
         }

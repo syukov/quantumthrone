@@ -132,6 +132,8 @@ class ChatScreenViewModel : ViewModel() {
                             id = generateMessageId(),
                             role = MessageRole.ASSISTANT,
                             text = response.response,
+                            inputTokens = response.inputTokens,
+                            outputTokens = response.outputTokens,
                         )
                         _state.update {
                             it.copy(messages = it.messages + assistantMessage)

@@ -5,4 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ResponseSendMessages(
     val response: String,
+    val inputTokens: Int? = null,
+    val outputTokens: Int? = null,
 )

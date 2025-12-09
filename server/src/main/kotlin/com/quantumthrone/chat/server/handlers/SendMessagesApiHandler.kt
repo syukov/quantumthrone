@@ -67,10 +67,13 @@ class SendMessagesApiHandler(
         )
 
         // Отправляем всю историю сообщений в Anthropic API
-        val claudeResponse = anthropicApiClient.messages(request)
+        val claudeApiResponse = anthropicApiClient.messages(request)
 
         val response = ResponseSendMessages(
-            response = claudeResponse,
+            response = claudeApiResponse.content.firstOrNull()?.text
+                ?: "No response from Anthropic server",
+            inputTokens = claudeApiResponse.usage?.inputTokens,
+            outputTokens = claudeApiResponse.usage?.outputTokens,
         )
 
         call.respond(response)
@@ -113,10 +116,13 @@ class SendMessagesApiHandler(
             maxTokens = 1024
         )
 
-        val openAiResponse = openAiApiClient.chatCompletions(request)
+        val openAiApiResponse = openAiApiClient.chatCompletions(request)
 
         val response = ResponseSendMessages(
-            response = openAiResponse,
+            response = openAiApiResponse.choices.firstOrNull()?.message?.content
+                ?: "No response from OpenAI",
+            inputTokens = openAiApiResponse.usage?.promptTokens,
+            outputTokens = openAiApiResponse.usage?.completionTokens,
         )
 
         call.respond(response)

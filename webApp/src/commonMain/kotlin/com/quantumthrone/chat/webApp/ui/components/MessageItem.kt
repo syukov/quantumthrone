@@ -52,6 +52,24 @@ fun MessageItem(
                         MaterialTheme.colorScheme.onSecondaryContainer
                     }
                 )
+
+                // Показываем информацию о токенах только для ответов ассистента
+                if (!isUser && (message.inputTokens != null || message.outputTokens != null)) {
+                    val tokenInfo = buildString {
+                        message.inputTokens?.let { append("Input: $it") }
+                        if (message.inputTokens != null && message.outputTokens != null) {
+                            append(" | ")
+                        }
+                        message.outputTokens?.let { append("Output: $it") }
+                    }
+
+                    Text(
+                        text = tokenInfo,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
     }

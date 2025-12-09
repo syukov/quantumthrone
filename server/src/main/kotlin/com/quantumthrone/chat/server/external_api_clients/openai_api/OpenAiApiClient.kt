@@ -29,7 +29,7 @@ class OpenAiApiClient(private val openaiApiKey: String) {
         }
     }
 
-    suspend fun chatCompletions(request: OpenAiApiRequest): String {
+    suspend fun chatCompletions(request: OpenAiApiRequest): OpenAiApiResponse {
         try {
             val httpResponse = client.post("https://api.openai.com/v1/chat/completions") {
                 bearerAuth(openaiApiKey)
@@ -42,9 +42,7 @@ class OpenAiApiClient(private val openaiApiKey: String) {
                 throw Exception("OpenAI API error (${httpResponse.status.value}): $errorBody")
             }
 
-            val response: OpenAiApiResponse = httpResponse.body()
-            return response.choices.firstOrNull()?.message?.content
-                ?: "No response from OpenAI"
+            return httpResponse.body()
         } catch (e: Exception) {
             throw Exception("Failed to communicate with OpenAI API: ${e.message}", e)
         }
