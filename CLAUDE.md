@@ -2,9 +2,15 @@
 
 ## Описание проекта
 
-Это Kotlin Multiplatform приложение, представляющее собой веб-чат для взаимодействия с Claude AI.
+Это Kotlin Multiplatform приложение, представляющее собой универсальный веб-чат для взаимодействия с
+различными AI моделями.
 Проект состоит из клиентской части на Compose Multiplatform (компилируется в WebAssembly/JS) и
-серверной части на Ktor, которая проксирует запросы к Anthropic Claude API.
+серверной части на Ktor, которая проксирует запросы к Anthropic Claude API и OpenAI API.
+
+**Поддерживаемые модели**:
+
+- Anthropic Claude: `claude-3-haiku-20240307`
+- OpenAI: `gpt-4o`, `gpt-4o-mini`, `o1`, `o1-mini`
 
 ## Архитектура проекта
 
@@ -64,27 +70,38 @@ quantumthrone_chat/
 
 **Основные файлы**:
 
-- `Application.kt` - точка входа сервера, настройка Ktor
-- `handler/MessagesApiHandler.kt` - обработчик API запросов
-- `client/ClaudeClient.kt` - клиент для Anthropic Claude API
-- `client/ClaudeModels.kt` - модели данных Claude API
+- `QuantumThroneServerApp.kt` - точка входа сервера, настройка Ktor
+- `handlers/SendMessagesApiHandler.kt` - обработчик API запросов отправки сообщений
+- `handlers/GetModelsApiHandler.kt` - обработчик получения списка доступных моделей
+- `constants/AvailableModels.kt` - список поддерживаемых моделей
+
+**Клиенты внешних API**:
+
+- `external_api_clients/anthropic_api/AnthropicApiClient.kt` - клиент для Anthropic Claude API
+- `external_api_clients/anthropic_api/AnthropicApiModels.kt` - модели данных Claude API
+- `external_api_clients/openai_api/OpenAiApiClient.kt` - клиент для OpenAI Chat Completions API
+- `external_api_clients/openai_api/OpenAiApiModels.kt` - модели данных OpenAI API
 
 **API Endpoints**:
 
 - `GET /` - проверка работоспособности сервера
-- `POST /api/sendMessages` - отправка сообщений в Claude API
+- `GET /models` - получение списка доступных моделей
+- `POST /api/sendMessages` - отправка сообщений в AI API (Claude или OpenAI)
 
 **Технологии**:
 
 - Ktor Server (Netty engine)
-- Ktor Client для запросов к Claude API
+- Ktor Client (CIO engine) для запросов к внешним API
 - kotlinx.serialization для JSON
 - CORS настроен для любых хостов
 
 **Конфигурация**:
 
-- Порт сервера: определен в константах
-- API ключ: загружается из переменной окружения `ANTHROPIC_API_KEY` или `.env` файла
+- Порт сервера: определен в
+  `shared/src/commonMain/kotlin/com/quantumthrone/chat/shared/Constants.kt`
+- API ключи загружаются из переменных окружения или `.env` файла:
+    - `ANTHROPIC_API_KEY` - для Claude API (обязательно)
+    - `OPENAI_API_KEY` - для OpenAI API (обязательно)
 
 #### 3. Shared модуль
 
@@ -92,11 +109,13 @@ quantumthrone_chat/
 
 **Содержимое**:
 
-- `server_api/ServerApi.kt` - контракт API между клиентом и сервером:
-    - `Send.Request` - запрос с историей сообщений, системным промптом и температурой
-    - `Send.Response` - ответ от сервера
-    - `ChatMessage` - модель сообщения (role + content)
-    - `MessageRole` - роли сообщений (USER, ASSISTANT)
+- `server_api/send_messages/RequestSendMessages.kt` - запрос с историей сообщений, системным
+  промптом, температурой и выбранной моделью
+- `server_api/send_messages/ResponseSendMessages.kt` - ответ от сервера
+- `server_api/models/ChatMessage.kt` - модель сообщения (role + content)
+- `server_api/models/MessageRole.kt` - роли сообщений (USER, ASSISTANT)
+- `server_api/models/ModelInfo.kt` - информация о модели (vendor + name)
+- `server_api/models/Vendor.kt` - вендоры AI моделей (ANTHROPIC, OPENAI)
 - `Constants.kt` - общие константы (порт сервера и т.д.)
 
 ## Команды для работы с проектом
@@ -111,11 +130,12 @@ quantumthrone_chat/
 
 **Требования**:
 
-- Необходимо установить переменную окружения `ANTHROPIC_API_KEY` или создать файл `.env` в корне
-  проекта с содержимым:
+- Необходимо установить переменные окружения или создать файл `.env` в корне проекта с содержимым:
+  ```env
+  ANTHROPIC_API_KEY=sk-ant-...
+  OPENAI_API_KEY=sk-proj-...
   ```
-  ANTHROPIC_API_KEY=your_api_key_here
-  ```
+  Оба ключа являются обязательными для запуска сервера.
 
 ### Запуск веб-приложения
 
@@ -165,11 +185,12 @@ quantumthrone_chat/
 
 ### Добавление новых API эндпоинтов
 
-1. Добавьте контракт в
-   `shared/src/commonMain/kotlin/com/quantumthrone/chat/shared/server_api/ServerApi.kt`
-2. Создайте handler в `server/src/main/kotlin/com/quantumthrone/chat/handler/`
-3. Зарегистрируйте роут в `server/src/main/kotlin/com/quantumthrone/chat/Application.kt`
-4. Добавьте метод в `webApp/.../client/ApiClient.kt`
+1. Добавьте контракт (запрос и ответ) в новую директорию в
+   `shared/src/commonMain/kotlin/com/quantumthrone/chat/shared/server_api/`
+2. Создайте handler в `server/src/main/kotlin/com/quantumthrone/chat/server/handlers/`
+3. Зарегистрируйте роут в
+   `server/src/main/kotlin/com/quantumthrone/chat/server/QuantumThroneServerApp.kt`
+4. Добавьте метод в `webApp/src/commonMain/kotlin/com/quantumthrone/chat/webApp/client/ApiClient.kt`
 
 ### Работа с общим кодом
 
@@ -183,7 +204,30 @@ quantumthrone_chat/
 ### CORS
 
 CORS настроен на сервере для разработки (`anyHost()`). При деплое в продакшн рекомендуется
-ограничить список разрешенных хостов в `Application.kt:34-40`.
+ограничить список разрешенных хостов в `QuantumThroneServerApp.kt` (функция `configureServer`).
+
+### Добавление поддержки нового AI вендора
+
+Для добавления поддержки нового AI провайдера (например, Google Gemini, Mistral и т.д.):
+
+1. **Добавьте новый вендор** в
+   `shared/src/commonMain/kotlin/com/quantumthrone/chat/shared/server_api/models/Vendor.kt`
+2. **Создайте директорию** для клиента API:
+   `server/src/main/kotlin/com/quantumthrone/chat/server/external_api_clients/<vendor>_api/`
+3. **Создайте модели данных** (Request и Response) для API вендора
+4. **Создайте клиент API** по аналогии с `AnthropicApiClient` или `OpenAiApiClient`
+5. **Добавьте модели** в
+   `server/src/main/kotlin/com/quantumthrone/chat/server/constants/AvailableModels.kt`
+6. **Реализуйте handler** в `SendMessagesApiHandler.kt` - добавьте новый case в `when (vendor)`
+7. **Инициализируйте клиент** в `QuantumThroneServerApp.kt` и передайте в хендлер
+8. **Добавьте переменную окружения** для API ключа нового вендора
+
+**Ключевые различия между вендорами**:
+
+- Anthropic: системный промпт передается в отдельном поле `system` как массив `SystemMessage`
+- OpenAI: системный промпт передается как обычное сообщение с ролью `"system"` в начале массива
+  сообщений
+- Каждый вендор может иметь свою структуру аутентификации (заголовки, формат ключа)
 
 ## Технологический стек
 
@@ -214,6 +258,7 @@ CORS настроен на сервере для разработки (`anyHost(
 ### Переменные окружения
 
 - `ANTHROPIC_API_KEY` - API ключ для доступа к Claude API (обязательно)
+- `OPENAI_API_KEY` - API ключ для доступа к OpenAI API (обязательно)
 
 ### .env файл
 
@@ -221,21 +266,27 @@ CORS настроен на сервере для разработки (`anyHost(
 
 ```env
 ANTHROPIC_API_KEY=sk-ant-...
+OPENAI_API_KEY=sk-proj-...
 ```
 
 ## Текущие возможности
 
-- Отправка сообщений в Claude AI
+- Отправка сообщений в различные AI модели (Claude и OpenAI)
+- Выбор модели из доступных вариантов через API `/models`
 - Настраиваемый системный промпт
 - Настройка температуры ответов (0.0-1.0)
 - История всех сообщений в чате
-- Прокси-сервер для безопасной работы с Claude API
+- Прокси-сервер для безопасной работы с внешними API
+- Поддержка моделей:
+    - Anthropic Claude: `claude-3-haiku-20240307`
+    - OpenAI: `gpt-4o`, `gpt-4o-mini`, `o1`, `o1-mini`
 
 ## Известные ограничения
 
-- Сервер использует синхронные запросы к Claude API (без стриминга)
+- Сервер использует синхронные запросы к AI API (без стриминга)
 - История чата хранится только в памяти клиента (не персистентна)
 - CORS настроен для всех хостов (нужно изменить для продакшна)
+- max_tokens для всех моделей установлен в 1024
 
 ## Полезные ссылки
 
@@ -244,3 +295,36 @@ ANTHROPIC_API_KEY=sk-ant-...
 - [Kotlin/Wasm](https://kotl.in/wasm/)
 - [Ktor Documentation](https://ktor.io/docs/)
 - [Anthropic Claude API](https://docs.anthropic.com/claude/reference/)
+- [OpenAI API Documentation](https://platform.openai.com/docs/api-reference/chat)
+
+## Инструкции по взаимодействию с Claude
+
+### Обязательные шаги перед выполнением задач
+
+1. **Составление плана действий**: Перед началом любой нетривиальной задачи использовать TodoWrite
+   для создания детального плана с конкретными шагами
+
+2. **Уточняющие вопросы**: При получении задачи сначала задать уточняющие вопросы через
+   AskUserQuestion, если:
+    - Требования неоднозначны или могут быть интерпретированы по-разному
+    - Есть несколько подходов к решению с разными компромиссами
+    - Нужны дополнительные детали для полного понимания задачи
+    - Неясны приоритеты или предпочтения пользователя
+
+3. **Структура работы**:
+    - Задать вопросы → Составить план → Получить подтверждение → Выполнить
+    - Использовать AskUserQuestion для выбора между вариантами реализации
+    - Отмечать прогресс в todo листе по мере выполнения
+    - Отмечать задачи как completed сразу после завершения
+
+4. **Когда план обязателен**:
+    - Задачи, затрагивающие несколько файлов
+    - Добавление новой функциональности
+    - Рефакторинг кода
+    - Интеграция новых API или библиотек
+    - Исправление сложных багов, требующих исследования
+
+5. **Когда план НЕ нужен**:
+    - Простые односложные изменения (исправление опечатки, изменение одной строки)
+    - Очевидные задачи без альтернативных подходов
+    - Чисто информационные запросы

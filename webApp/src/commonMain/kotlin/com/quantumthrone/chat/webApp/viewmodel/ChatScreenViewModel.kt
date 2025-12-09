@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quantumthrone.chat.shared.server_api.models.ChatMessage
 import com.quantumthrone.chat.shared.server_api.models.MessageRole
+import com.quantumthrone.chat.shared.server_api.models.ModelInfo
+import com.quantumthrone.chat.shared.server_api.models.Vendor
 import com.quantumthrone.chat.shared.server_api.send_messages.RequestSendMessages
 import com.quantumthrone.chat.webApp.client.ApiClient
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +73,10 @@ class ChatScreenViewModel : ViewModel() {
                                 content = it.text,
                             )
                         },
+                        modelInfo = ModelInfo(
+                            vendor = Vendor.ANTHROPIC,
+                            name = "claude-3-haiku-20240307"
+                        )
                     )
                 }
 

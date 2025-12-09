@@ -37,21 +37,32 @@ dependencies {
 }
 
 
-// Настройка run task для передачи API ключа
+// Настройка run task для передачи API ключей
 tasks.named<JavaExec>("run") {
     val envVars = loadEnvFile()
 
     // Приоритет: системная переменная окружения -> .env файл
-    val apiKey = System.getenv("ANTHROPIC_API_KEY")
+    val anthropicApiKey = System.getenv("ANTHROPIC_API_KEY")
         ?: envVars["ANTHROPIC_API_KEY"]
         ?: ""
 
-    environment("ANTHROPIC_API_KEY", apiKey)
+    val openaiApiKey = System.getenv("OPENAI_API_KEY")
+        ?: envVars["OPENAI_API_KEY"]
+        ?: ""
 
-    if (apiKey.isEmpty()) {
+    environment("ANTHROPIC_API_KEY", anthropicApiKey)
+    environment("OPENAI_API_KEY", openaiApiKey)
+
+    if (anthropicApiKey.isEmpty()) {
         project.logger.error("⚠️  ANTHROPIC_API_KEY не найден ни в переменных окружения, ни в .env файле")
     } else {
         project.logger.info("✓ ANTHROPIC_API_KEY загружен")
+    }
+
+    if (openaiApiKey.isEmpty()) {
+        project.logger.error("⚠️  OPENAI_API_KEY не найден ни в переменных окружения, ни в .env файле")
+    } else {
+        project.logger.info("✓ OPENAI_API_KEY загружен")
     }
 }
 

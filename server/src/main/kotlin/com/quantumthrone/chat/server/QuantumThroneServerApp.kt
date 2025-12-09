@@ -1,6 +1,7 @@
 package com.quantumthrone.chat.server
 
 import com.quantumthrone.chat.server.external_api_clients.anthropic_api.AnthropicApiClient
+import com.quantumthrone.chat.server.external_api_clients.openai_api.OpenAiApiClient
 import com.quantumthrone.chat.server.handlers.GetModelsApiHandler
 import com.quantumthrone.chat.server.handlers.SendMessagesApiHandler
 import com.quantumthrone.chat.shared.SERVER_PORT
@@ -22,15 +23,18 @@ fun main() {
     val anthropicApiKey = System.getenv("ANTHROPIC_API_KEY")
         ?: throw IllegalStateException("ANTHROPIC_API_KEY environment variable is not set")
 
+    val openaiApiKey = System.getenv("OPENAI_API_KEY")
+        ?: throw IllegalStateException("OPENAI_API_KEY environment variable is not set")
+
     embeddedServer(
         factory = Netty,
         port = SERVER_PORT,
         host = "0.0.0.0",
-        module = { configureServer(anthropicApiKey) },
+        module = { configureServer(anthropicApiKey, openaiApiKey) },
     ).start(wait = true)
 }
 
-fun Application.configureServer(anthropicApiKey: String) {
+fun Application.configureServer(anthropicApiKey: String, openaiApiKey: String) {
 
     // Настройка CORS
     install(CORS) {
@@ -47,7 +51,8 @@ fun Application.configureServer(anthropicApiKey: String) {
     }
 
     val anthropicApiClient = AnthropicApiClient(anthropicApiKey)
-    val sendMessagesApiHandler = SendMessagesApiHandler(anthropicApiClient)
+    val openAiApiClient = OpenAiApiClient(openaiApiKey)
+    val sendMessagesApiHandler = SendMessagesApiHandler(anthropicApiClient, openAiApiClient)
     val getModelsApiHandler = GetModelsApiHandler()
 
     routing {

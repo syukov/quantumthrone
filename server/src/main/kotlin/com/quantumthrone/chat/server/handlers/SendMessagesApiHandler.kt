@@ -2,55 +2,31 @@ package com.quantumthrone.chat.server.handlers
 
 import com.quantumthrone.chat.server.external_api_clients.anthropic_api.AnthropicApiClient
 import com.quantumthrone.chat.server.external_api_clients.anthropic_api.AnthropicApiRequest
+import com.quantumthrone.chat.server.external_api_clients.openai_api.OpenAiApiClient
+import com.quantumthrone.chat.server.external_api_clients.openai_api.OpenAiApiRequest
 import com.quantumthrone.chat.shared.server_api.models.MessageRole
+import com.quantumthrone.chat.shared.server_api.models.Vendor
 import com.quantumthrone.chat.shared.server_api.send_messages.RequestSendMessages
 import com.quantumthrone.chat.shared.server_api.send_messages.ResponseSendMessages
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.RoutingHandler
 
 class SendMessagesApiHandler(
     val anthropicApiClient: AnthropicApiClient,
+    val openAiApiClient: OpenAiApiClient,
 ) {
 
     fun handle(): RoutingHandler = {
         try {
             val serverApiRequest = call.receive<RequestSendMessages>()
 
-            val systemPrompt = serverApiRequest.systemPrompt
-            val systemMessages = if (systemPrompt == null) {
-                emptyList()
-            } else {
-                listOf(AnthropicApiRequest.SystemMessage(type = "text", text = systemPrompt))
+            when (serverApiRequest.modelInfo.vendor) {
+                Vendor.ANTHROPIC -> handleAnthropicRequest(call, serverApiRequest)
+                Vendor.OPENAI -> handleOpenAiRequest(call, serverApiRequest)
             }
-
-            val messages = serverApiRequest.messages.map { chatMessage ->
-                AnthropicApiRequest.Message(
-                    role = when (chatMessage.role) {
-                        MessageRole.USER -> "user"
-                        MessageRole.ASSISTANT -> "assistant"
-                    },
-                    content = chatMessage.content
-                )
-            }
-
-            val request = AnthropicApiRequest(
-                model = "claude-3-haiku-20240307",
-                system = systemMessages,
-                temperature = serverApiRequest.temperature,
-                messages = messages,
-                maxTokens = 1024
-            )
-
-            // Отправляем всю историю сообщений в Anthropic API
-            val claudeResponse = anthropicApiClient.messages(request)
-
-            val response = ResponseSendMessages(
-                response = claudeResponse,
-            )
-
-            call.respond(response)
         } catch (e: Exception) {
             call.respond(
                 status = HttpStatusCode.InternalServerError,
@@ -59,5 +35,90 @@ class SendMessagesApiHandler(
                 )
             )
         }
+    }
+
+    private suspend fun handleAnthropicRequest(
+        call: ApplicationCall,
+        serverApiRequest: RequestSendMessages
+    ) {
+        val systemPrompt = serverApiRequest.systemPrompt
+        val systemMessages = if (systemPrompt == null) {
+            emptyList()
+        } else {
+            listOf(AnthropicApiRequest.SystemMessage(type = "text", text = systemPrompt))
+        }
+
+        val messages = serverApiRequest.messages.map { chatMessage ->
+            AnthropicApiRequest.Message(
+                role = when (chatMessage.role) {
+                    MessageRole.USER -> "user"
+                    MessageRole.ASSISTANT -> "assistant"
+                },
+                content = chatMessage.content
+            )
+        }
+
+        val request = AnthropicApiRequest(
+            model = serverApiRequest.modelInfo.name,
+            system = systemMessages,
+            temperature = serverApiRequest.temperature,
+            messages = messages,
+            maxTokens = 1024
+        )
+
+        // Отправляем всю историю сообщений в Anthropic API
+        val claudeResponse = anthropicApiClient.messages(request)
+
+        val response = ResponseSendMessages(
+            response = claudeResponse,
+        )
+
+        call.respond(response)
+    }
+
+    private suspend fun handleOpenAiRequest(
+        call: ApplicationCall,
+        serverApiRequest: RequestSendMessages
+    ) {
+        val messages = mutableListOf<OpenAiApiRequest.Message>()
+
+        // Добавляем системное сообщение, если оно есть
+        val systemPrompt = serverApiRequest.systemPrompt
+        if (systemPrompt != null) {
+            messages.add(
+                OpenAiApiRequest.Message(
+                    role = "system",
+                    content = systemPrompt
+                )
+            )
+        }
+
+        // Добавляем остальные сообщения
+        messages.addAll(
+            serverApiRequest.messages.map { chatMessage ->
+                OpenAiApiRequest.Message(
+                    role = when (chatMessage.role) {
+                        MessageRole.USER -> "user"
+                        MessageRole.ASSISTANT -> "assistant"
+                    },
+                    content = chatMessage.content
+                )
+            }
+        )
+
+        val request = OpenAiApiRequest(
+            model = serverApiRequest.modelInfo.name,
+            messages = messages,
+            temperature = serverApiRequest.temperature,
+            maxTokens = 1024
+        )
+
+        val openAiResponse = openAiApiClient.chatCompletions(request)
+
+        val response = ResponseSendMessages(
+            response = openAiResponse,
+        )
+
+        call.respond(response)
     }
 }
