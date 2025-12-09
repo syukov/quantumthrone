@@ -1,0 +1,56 @@
+package com.quantumthrone.chat.server
+
+import com.quantumthrone.chat.server.external_api_clients.anthropic_api.AnthropicApiClient
+import com.quantumthrone.chat.server.handlers.SendMessagesApiHandler
+import com.quantumthrone.chat.shared.SERVER_PORT
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.install
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.routing
+
+fun main() {
+    val anthropicApiKey = System.getenv("ANTHROPIC_API_KEY")
+        ?: throw IllegalStateException("ANTHROPIC_API_KEY environment variable is not set")
+
+    embeddedServer(
+        factory = Netty,
+        port = SERVER_PORT,
+        host = "0.0.0.0",
+        module = { configureServer(anthropicApiKey) },
+    ).start(wait = true)
+}
+
+fun Application.configureServer(anthropicApiKey: String) {
+
+    // Настройка CORS
+    install(CORS) {
+        allowMethod(HttpMethod.Options)
+        allowMethod(HttpMethod.Post)
+        allowMethod(HttpMethod.Get)
+        allowHeader(HttpHeaders.ContentType)
+        anyHost()
+    }
+
+    // Настройка JSON сериализации
+    install(ContentNegotiation) {
+        json()
+    }
+
+    val anthropicApiClient = AnthropicApiClient(anthropicApiKey)
+    val sendMessagesApiHandler = SendMessagesApiHandler(anthropicApiClient)
+
+    routing {
+        get("/") { call.respondText("Ktor: Hello from Ktor") }
+
+        post("/api/sendMessages", sendMessagesApiHandler.handle())
+    }
+}

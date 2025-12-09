@@ -1,4 +1,4 @@
-rootProject.name = "kmm_webasm"
+rootProject.name = "quantumthrone_chat"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
@@ -28,6 +28,6 @@ dependencyResolutionManagement {
     }
 }
 
-include(":composeApp")
+include(":webApp")
 include(":server")
 include(":shared")

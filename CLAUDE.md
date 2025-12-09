@@ -11,8 +11,8 @@
 ### Структура модулей
 
 ```
-kmm_webasm/
-├── composeApp/          # Веб-клиент (Compose Multiplatform)
+quantumthrone_chat/
+├── webApp/          # Веб-клиент (Compose Multiplatform)
 │   └── src/
 │       ├── commonMain/  # Общий код для всех платформ
 │       └── webMain/     # Специфичный код для Web (WASM/JS)
@@ -25,9 +25,9 @@ kmm_webasm/
 
 ### Основные компоненты
 
-#### 1. Клиент (composeApp)
+#### 1. Клиент (webApp)
 
-**Расположение**: `composeApp/src/commonMain/kotlin/org/example/kmm_webasm/`
+**Расположение**: `webApp/src/commonMain/kotlin/com/quantumthrone/chat/webApp/`
 
 **Структура UI**:
 
@@ -60,7 +60,7 @@ kmm_webasm/
 
 #### 2. Сервер (server)
 
-**Расположение**: `server/src/main/kotlin/org/example/kmm_webasm/`
+**Расположение**: `server/src/main/kotlin/com/quantumthrone/chat/server/`
 
 **Основные файлы**:
 
@@ -72,7 +72,7 @@ kmm_webasm/
 **API Endpoints**:
 
 - `GET /` - проверка работоспособности сервера
-- `POST /api/send` - отправка сообщений в Claude API
+- `POST /api/sendMessages` - отправка сообщений в Claude API
 
 **Технологии**:
 
@@ -88,7 +88,7 @@ kmm_webasm/
 
 #### 3. Shared модуль
 
-**Расположение**: `shared/src/commonMain/kotlin/org/example/kmm_webasm/`
+**Расположение**: `shared/src/commonMain/kotlin/com/quantumthrone/chat/shared/`
 
 **Содержимое**:
 
@@ -120,7 +120,7 @@ kmm_webasm/
 ### Запуск веб-приложения
 
 ```bash
-./gradlew :composeApp:wasmJsBrowserDevelopmentRun
+./gradlew :webApp:wasmJsBrowserDevelopmentRun
 ```
 
 Приложение откроется в браузере. Webpack dev server будет автоматически перезагружать приложение при
@@ -133,13 +133,13 @@ kmm_webasm/
 ./gradlew build
 
 # Сборка только веб-приложения
-./gradlew :composeApp:build
+./gradlew :webApp:build
 
 # Сборка только сервера
 ./gradlew :server:build
 
 # Компиляция WebAssembly
-./gradlew :composeApp:compileKotlinWasmJs
+./gradlew :webApp:compileKotlinWasmJs
 ```
 
 ### Тестирование
@@ -149,7 +149,7 @@ kmm_webasm/
 ./gradlew test
 
 # Тесты для конкретного модуля
-./gradlew :composeApp:test
+./gradlew :webApp:test
 ./gradlew :server:test
 ```
 
@@ -157,7 +157,7 @@ kmm_webasm/
 
 ### Модификация UI
 
-При изменении UI компонентов в `composeApp/src/commonMain/kotlin/org/example/kmm_webasm/ui/`:
+При изменении UI компонентов в `webApp/src/commonMain/kotlin/com/quantumthrone/chat/webApp/ui/`:
 
 - Используйте Material3 компоненты
 - Следуйте паттерну MVVM (ViewModel + State)
@@ -165,10 +165,11 @@ kmm_webasm/
 
 ### Добавление новых API эндпоинтов
 
-1. Добавьте контракт в `shared/src/commonMain/kotlin/org/example/kmm_webasm/server_api/ServerApi.kt`
-2. Создайте handler в `server/src/main/kotlin/org/example/kmm_webasm/handler/`
-3. Зарегистрируйте роут в `server/src/main/kotlin/org/example/kmm_webasm/Application.kt`
-4. Добавьте метод в `composeApp/.../client/ApiClient.kt`
+1. Добавьте контракт в
+   `shared/src/commonMain/kotlin/com/quantumthrone/chat/shared/server_api/ServerApi.kt`
+2. Создайте handler в `server/src/main/kotlin/com/quantumthrone/chat/handler/`
+3. Зарегистрируйте роут в `server/src/main/kotlin/com/quantumthrone/chat/Application.kt`
+4. Добавьте метод в `webApp/.../client/ApiClient.kt`
 
 ### Работа с общим кодом
 

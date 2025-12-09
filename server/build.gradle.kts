@@ -5,10 +5,10 @@ plugins {
     application
 }
 
-group = "org.example.kmm_webasm"
+group = "com.quantumthrone.chat.server"
 version = "1.0.0"
 application {
-    mainClass.set("org.example.kmm_webasm.ApplicationKt")
+    mainClass.set("com.quantumthrone.chat.server.QuantumThroneServerAppKt")
 
     val isDevelopment: Boolean = project.ext.has("development")
     applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
