@@ -115,8 +115,11 @@ fun ChatScreen(
                             .weight(1f)
                             .fillMaxSize(),
                         settings = state.setting,
+                        availableModels = state.availableModels,
+                        selectedModel = state.selectedModel,
                         onSystemPromptChange = viewModel::onSystemPromptChange,
                         onTemperatureChange = viewModel::onTemperatureChange,
+                        onModelChange = viewModel::onModelChange,
                     )
                 }
             }

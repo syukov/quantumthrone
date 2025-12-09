@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.quantumthrone.chat.shared.server_api.models.ChatMessage
 import com.quantumthrone.chat.shared.server_api.models.MessageRole
 import com.quantumthrone.chat.shared.server_api.models.ModelInfo
-import com.quantumthrone.chat.shared.server_api.models.Vendor
 import com.quantumthrone.chat.shared.server_api.send_messages.RequestSendMessages
 import com.quantumthrone.chat.webApp.client.ApiClient
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,12 +22,51 @@ class ChatScreenViewModel : ViewModel() {
     private val _state = MutableStateFlow(ChatScreenState())
     val state: StateFlow<ChatScreenState> = _state.asStateFlow()
 
+    init {
+        loadModels()
+    }
+
+    private fun loadModels() {
+        viewModelScope.launch {
+            try {
+                val result = apiClient.getModels()
+                result.fold(
+                    onSuccess = { response ->
+                        val models = response.models
+                        _state.update {
+                            it.copy(
+                                availableModels = models,
+                                selectedModel = models.firstOrNull()
+                            )
+                        }
+                    },
+                    onFailure = { exception ->
+                        println("ERROR: Failed to load models: ${exception.message}")
+                        exception.printStackTrace()
+                        _state.update {
+                            it.copy(
+                                error = "Не удалось загрузить список моделей: ${exception.message}"
+                            )
+                        }
+                    }
+                )
+            } catch (e: Exception) {
+                println("ERROR: Exception while loading models: ${e.message}")
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun onSystemPromptChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(systemPrompt = text)) }
     }
 
     fun onTemperatureChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(temperature = text)) }
+    }
+
+    fun onModelChange(model: ModelInfo) {
+        _state.update { it.copy(selectedModel = model) }
     }
 
     fun onMessageChange(text: String) {
@@ -41,7 +79,14 @@ class ChatScreenViewModel : ViewModel() {
 
     fun sendMessage() {
         val messageText = _state.value.currentInput.trim()
+        val selectedModel = _state.value.selectedModel
+
         if (messageText.isEmpty() || _state.value.isLoading) {
+            return
+        }
+
+        if (selectedModel == null) {
+            _state.update { it.copy(error = "Модель не выбрана") }
             return
         }
 
@@ -73,10 +118,7 @@ class ChatScreenViewModel : ViewModel() {
                                 content = it.text,
                             )
                         },
-                        modelInfo = ModelInfo(
-                            vendor = Vendor.ANTHROPIC,
-                            name = "claude-3-haiku-20240307"
-                        )
+                        modelInfo = selectedModel
                     )
                 }
 

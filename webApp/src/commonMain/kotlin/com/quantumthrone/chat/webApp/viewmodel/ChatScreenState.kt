@@ -1,6 +1,7 @@
 package com.quantumthrone.chat.webApp.viewmodel
 
 import com.quantumthrone.chat.shared.server_api.models.MessageRole
+import com.quantumthrone.chat.shared.server_api.models.ModelInfo
 
 data class ChatScreenState(
     val messages: List<ChatScreenMessage> = emptyList(),
@@ -8,7 +9,9 @@ data class ChatScreenState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val isSettingsPanelOpen: Boolean = false,
-    val setting: ChatScreenSetting = ChatScreenSetting()
+    val setting: ChatScreenSetting = ChatScreenSetting(),
+    val availableModels: List<ModelInfo> = emptyList(),
+    val selectedModel: ModelInfo? = null
 )
 
 data class ChatScreenSetting(
