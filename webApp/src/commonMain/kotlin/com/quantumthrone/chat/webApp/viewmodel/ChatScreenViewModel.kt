@@ -2,7 +2,9 @@ package com.quantumthrone.chat.webApp.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.quantumthrone.chat.shared.server_api.ServerApi
+import com.quantumthrone.chat.shared.server_api.models.ChatMessage
+import com.quantumthrone.chat.shared.server_api.models.MessageRole
+import com.quantumthrone.chat.shared.server_api.send_messages.RequestSendMessages
 import com.quantumthrone.chat.webApp.client.ApiClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +50,7 @@ class ChatScreenViewModel : ViewModel() {
                 // Добавляем сообщение пользователя
                 val userMessage = ChatScreenMessage(
                     id = generateMessageId(),
-                    role = ServerApi.MessageRole.USER,
+                    role = MessageRole.USER,
                     text = messageText,
                 )
                 _state.update {
@@ -59,12 +61,12 @@ class ChatScreenViewModel : ViewModel() {
                 }
 
                 val request = _state.value.run {
-                    ServerApi.Send.Request(
+                    RequestSendMessages(
                         systemPrompt = setting.systemPrompt.takeIf { it.isNotBlank() },
                         temperature = setting.temperature.toFloatOrNull()
                             ?.takeIf { it in 0.0..1.0 },
                         messages = messages.map {
-                            ServerApi.ChatMessage(
+                            ChatMessage(
                                 role = it.role,
                                 content = it.text,
                             )
@@ -73,14 +75,14 @@ class ChatScreenViewModel : ViewModel() {
                 }
 
                 // Отправляем запрос к API с полной историей сообщений
-                val result = apiClient.sendMessage(request)
+                val result = apiClient.sendMessages(request)
 
                 result.fold(
                     onSuccess = { response ->
                         // Добавляем ответ ассистента
                         val assistantMessage = ChatScreenMessage(
                             id = generateMessageId(),
-                            role = ServerApi.MessageRole.ASSISTANT,
+                            role = MessageRole.ASSISTANT,
                             text = response.response,
                         )
                         _state.update {

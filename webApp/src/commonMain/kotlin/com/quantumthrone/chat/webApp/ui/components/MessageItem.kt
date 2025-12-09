@@ -13,7 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.quantumthrone.chat.shared.server_api.ServerApi
+import com.quantumthrone.chat.shared.server_api.models.MessageRole
 import com.quantumthrone.chat.webApp.viewmodel.ChatScreenMessage
 
 @Composable
@@ -21,7 +21,7 @@ fun MessageItem(
     message: ChatScreenMessage,
     modifier: Modifier = Modifier
 ) {
-    val isUser = message.role == ServerApi.MessageRole.USER
+    val isUser = message.role == MessageRole.USER
 
     Row(
         modifier = modifier

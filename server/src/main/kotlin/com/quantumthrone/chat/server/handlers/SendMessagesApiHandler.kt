@@ -2,7 +2,9 @@ package com.quantumthrone.chat.server.handlers
 
 import com.quantumthrone.chat.server.external_api_clients.anthropic_api.AnthropicApiClient
 import com.quantumthrone.chat.server.external_api_clients.anthropic_api.AnthropicApiRequest
-import com.quantumthrone.chat.shared.server_api.ServerApi
+import com.quantumthrone.chat.shared.server_api.models.MessageRole
+import com.quantumthrone.chat.shared.server_api.send_messages.RequestSendMessages
+import com.quantumthrone.chat.shared.server_api.send_messages.ResponseSendMessages
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -14,7 +16,7 @@ class SendMessagesApiHandler(
 
     fun handle(): RoutingHandler = {
         try {
-            val serverApiRequest = call.receive<ServerApi.Send.Request>()
+            val serverApiRequest = call.receive<RequestSendMessages>()
 
             val systemPrompt = serverApiRequest.systemPrompt
             val systemMessages = if (systemPrompt == null) {
@@ -26,8 +28,8 @@ class SendMessagesApiHandler(
             val messages = serverApiRequest.messages.map { chatMessage ->
                 AnthropicApiRequest.Message(
                     role = when (chatMessage.role) {
-                        ServerApi.MessageRole.USER -> "user"
-                        ServerApi.MessageRole.ASSISTANT -> "assistant"
+                        MessageRole.USER -> "user"
+                        MessageRole.ASSISTANT -> "assistant"
                     },
                     content = chatMessage.content
                 )
@@ -44,7 +46,7 @@ class SendMessagesApiHandler(
             // Отправляем всю историю сообщений в Anthropic API
             val claudeResponse = anthropicApiClient.messages(request)
 
-            val response = ServerApi.Send.Response(
+            val response = ResponseSendMessages(
                 response = claudeResponse,
             )
 
@@ -52,7 +54,7 @@ class SendMessagesApiHandler(
         } catch (e: Exception) {
             call.respond(
                 status = HttpStatusCode.InternalServerError,
-                message = ServerApi.Send.Response(
+                message = ResponseSendMessages(
                     response = "Error: ${e.message}",
                 )
             )

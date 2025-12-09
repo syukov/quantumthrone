@@ -1,6 +1,7 @@
 package com.quantumthrone.chat.server
 
 import com.quantumthrone.chat.server.external_api_clients.anthropic_api.AnthropicApiClient
+import com.quantumthrone.chat.server.handlers.GetModelsApiHandler
 import com.quantumthrone.chat.server.handlers.SendMessagesApiHandler
 import com.quantumthrone.chat.shared.SERVER_PORT
 import io.ktor.http.HttpHeaders
@@ -47,9 +48,12 @@ fun Application.configureServer(anthropicApiKey: String) {
 
     val anthropicApiClient = AnthropicApiClient(anthropicApiKey)
     val sendMessagesApiHandler = SendMessagesApiHandler(anthropicApiClient)
+    val getModelsApiHandler = GetModelsApiHandler()
 
     routing {
         get("/") { call.respondText("Ktor: Hello from Ktor") }
+
+        get("/models", getModelsApiHandler.handle())
 
         post("/api/sendMessages", sendMessagesApiHandler.handle())
     }

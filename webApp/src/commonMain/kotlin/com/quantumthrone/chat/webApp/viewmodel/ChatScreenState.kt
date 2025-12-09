@@ -1,6 +1,6 @@
 package com.quantumthrone.chat.webApp.viewmodel
 
-import com.quantumthrone.chat.shared.server_api.ServerApi.MessageRole
+import com.quantumthrone.chat.shared.server_api.models.MessageRole
 
 data class ChatScreenState(
     val messages: List<ChatScreenMessage> = emptyList(),
