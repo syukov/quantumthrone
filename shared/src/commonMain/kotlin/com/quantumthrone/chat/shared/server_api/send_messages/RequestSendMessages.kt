@@ -8,6 +8,9 @@ import kotlinx.serialization.Serializable
 data class RequestSendMessages(
     val systemPrompt: String?,
     val temperature: Float?,
+    val topK: Int?,
+    val topP: Float?,
+    val maxTokens: Int?,
     val messages: List<ChatMessage>,
     val modelInfo: ModelInfo
 )

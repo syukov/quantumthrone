@@ -62,8 +62,10 @@ class SendMessagesApiHandler(
             model = serverApiRequest.modelInfo.name,
             system = systemMessages,
             temperature = serverApiRequest.temperature,
+            topK = serverApiRequest.topK,
+            topP = serverApiRequest.topP,
             messages = messages,
-            maxTokens = 1024
+            maxTokens = serverApiRequest.maxTokens ?: 1024
         )
 
         // Отправляем всю историю сообщений в Anthropic API
@@ -113,7 +115,8 @@ class SendMessagesApiHandler(
             model = serverApiRequest.modelInfo.name,
             messages = messages,
             temperature = serverApiRequest.temperature,
-            maxTokens = 1024
+            topP = serverApiRequest.topP,
+            maxTokens = serverApiRequest.maxTokens ?: 1024
         )
 
         val openAiApiResponse = openAiApiClient.chatCompletions(request)

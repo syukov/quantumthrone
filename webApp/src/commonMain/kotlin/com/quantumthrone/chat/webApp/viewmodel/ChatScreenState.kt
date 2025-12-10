@@ -17,6 +17,9 @@ data class ChatScreenState(
 data class ChatScreenSetting(
     val systemPrompt: String = "",
     val temperature: String = "",
+    val topK: String = "",
+    val topP: String = "",
+    val maxTokens: String = "",
 )
 
 data class ChatScreenMessage(

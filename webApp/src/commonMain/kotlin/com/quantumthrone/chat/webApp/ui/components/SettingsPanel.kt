@@ -33,6 +33,9 @@ fun SettingsPanel(
     modifier: Modifier = Modifier,
     onSystemPromptChange: (String) -> Unit,
     onTemperatureChange: (String) -> Unit,
+    onTopKChange: (String) -> Unit,
+    onTopPChange: (String) -> Unit,
+    onMaxTokensChange: (String) -> Unit,
     onModelChange: (ModelInfo) -> Unit,
 ) {
     Surface(
@@ -61,7 +64,58 @@ fun SettingsPanel(
                     modifier = Modifier.weight(2f).padding(start = 16.dp),
                     value = settings.temperature,
                     onValueChange = onTemperatureChange,
-                    placeholder = { Text("Default") },
+                    placeholder = { Text("0.0 ... 1.0") },
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Top K:"
+                )
+                OutlinedTextField(
+                    modifier = Modifier.weight(2f).padding(start = 16.dp),
+                    value = settings.topK,
+                    onValueChange = onTopKChange,
+                    placeholder = { Text("0.0 ... 1.0") },
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Top P:"
+                )
+                OutlinedTextField(
+                    modifier = Modifier.weight(2f).padding(start = 16.dp),
+                    value = settings.topP,
+                    onValueChange = onTopPChange,
+                    placeholder = { Text(">0") },
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Max Tokens:"
+                )
+                OutlinedTextField(
+                    modifier = Modifier.weight(2f).padding(start = 16.dp),
+                    value = settings.maxTokens,
+                    onValueChange = onMaxTokensChange,
+                    placeholder = { Text("Default (1024)") },
                 )
             }
 

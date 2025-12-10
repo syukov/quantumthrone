@@ -8,6 +8,8 @@ data class OpenAiApiRequest(
     val model: String,
     val messages: List<Message>,
     val temperature: Float?,
+    @SerialName("top_p")
+    val topP: Float?,
     @SerialName("max_tokens")
     val maxTokens: Int
 ) {

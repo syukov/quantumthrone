@@ -9,6 +9,10 @@ data class AnthropicApiRequest(
     val system: List<SystemMessage>,
     val messages: List<Message>,
     val temperature: Float?,
+    @SerialName("top_k")
+    val topK: Int?,
+    @SerialName("top_p")
+    val topP: Float?,
     @SerialName("max_tokens")
     val maxTokens: Int
 ) {

@@ -119,6 +119,9 @@ fun ChatScreen(
                         selectedModel = state.selectedModel,
                         onSystemPromptChange = viewModel::onSystemPromptChange,
                         onTemperatureChange = viewModel::onTemperatureChange,
+                        onTopKChange = viewModel::onTopKChange,
+                        onTopPChange = viewModel::onTopPChange,
+                        onMaxTokensChange = viewModel::onMaxTokensChange,
                         onModelChange = viewModel::onModelChange,
                     )
                 }

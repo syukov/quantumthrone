@@ -65,6 +65,18 @@ class ChatScreenViewModel : ViewModel() {
         _state.update { it.copy(setting = it.setting.copy(temperature = text)) }
     }
 
+    fun onTopKChange(text: String) {
+        _state.update { it.copy(setting = it.setting.copy(topK = text)) }
+    }
+
+    fun onTopPChange(text: String) {
+        _state.update { it.copy(setting = it.setting.copy(topP = text)) }
+    }
+
+    fun onMaxTokensChange(text: String) {
+        _state.update { it.copy(setting = it.setting.copy(maxTokens = text)) }
+    }
+
     fun onModelChange(model: ModelInfo) {
         _state.update { it.copy(selectedModel = model) }
     }
@@ -112,6 +124,12 @@ class ChatScreenViewModel : ViewModel() {
                         systemPrompt = setting.systemPrompt.takeIf { it.isNotBlank() },
                         temperature = setting.temperature.toFloatOrNull()
                             ?.takeIf { it in 0.0..1.0 },
+                        topK = setting.topK.toIntOrNull()
+                            ?.takeIf { it > 0 },
+                        topP = setting.topP.toFloatOrNull()
+                            ?.takeIf { it in 0.0..1.0 },
+                        maxTokens = setting.maxTokens.toIntOrNull()
+                            ?.takeIf { it > 0 },
                         messages = messages.map {
                             ChatMessage(
                                 role = it.role,
