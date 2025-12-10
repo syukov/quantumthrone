@@ -8,10 +8,11 @@ data class ChatScreenState(
     val currentInput: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
-    val isSettingsPanelOpen: Boolean = false,
+    val isSettingsPanelOpen: Boolean = true,
     val setting: ChatScreenSetting = ChatScreenSetting(),
     val availableModels: List<ModelInfo> = emptyList(),
-    val selectedModel: ModelInfo? = null
+    val selectedModel: ModelInfo? = null,
+    val dialogSeparatorIndices: List<Int> = emptyList() // Список индексов, после которых показывать разделители
 )
 
 data class ChatScreenSetting(

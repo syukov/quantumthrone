@@ -85,6 +85,10 @@ class ChatScreenViewModel : ViewModel() {
         _state.update { it.copy(currentInput = text) }
     }
 
+    fun onRepeatMessage(messageText: String) {
+        _state.update { it.copy(currentInput = messageText) }
+    }
+
     fun toggleSettingsPanel() {
         _state.update { it.copy(isSettingsPanelOpen = !it.isSettingsPanelOpen) }
     }
@@ -120,6 +124,14 @@ class ChatScreenViewModel : ViewModel() {
                 }
 
                 val request = _state.value.run {
+                    // Фильтруем сообщения: берем только те, что после последнего разделителя
+                    val lastSeparatorIndex = dialogSeparatorIndices.lastOrNull()
+                    val messagesToSend = if (lastSeparatorIndex != null) {
+                        messages.drop(lastSeparatorIndex + 1)
+                    } else {
+                        messages
+                    }
+
                     RequestSendMessages(
                         systemPrompt = setting.systemPrompt.takeIf { it.isNotBlank() },
                         temperature = setting.temperature.toFloatOrNull()
@@ -130,7 +142,7 @@ class ChatScreenViewModel : ViewModel() {
                             ?.takeIf { it in 0.0..1.0 },
                         maxTokens = setting.maxTokens.toIntOrNull()
                             ?.takeIf { it > 0 },
-                        messages = messages.map {
+                        messages = messagesToSend.map {
                             ChatMessage(
                                 role = it.role,
                                 content = it.text,
@@ -176,6 +188,20 @@ class ChatScreenViewModel : ViewModel() {
 
     fun clearError() {
         _state.update { it.copy(error = null) }
+    }
+
+    fun clearHistory() {
+        _state.update { currentState ->
+            // Добавляем текущий индекс последнего сообщения в список разделителей
+            val lastMessageIndex = currentState.messages.size - 1
+            if (lastMessageIndex >= 0) {
+                currentState.copy(
+                    dialogSeparatorIndices = currentState.dialogSeparatorIndices + lastMessageIndex
+                )
+            } else {
+                currentState
+            }
+        }
     }
 
     @OptIn(ExperimentalUuidApi::class)

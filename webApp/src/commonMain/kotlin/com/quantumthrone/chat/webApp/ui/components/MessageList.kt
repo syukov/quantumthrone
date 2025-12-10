@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +21,8 @@ import com.quantumthrone.chat.webApp.viewmodel.ChatScreenMessage
 fun MessageList(
     messages: List<ChatScreenMessage>,
     isLoading: Boolean,
+    dialogSeparatorIndices: List<Int>,
+    onRepeatMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -52,8 +53,17 @@ fun MessageList(
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(messages, key = { it.id }) { message ->
-                MessageItem(message = message)
+            items(messages.size) { index ->
+                val message = messages[index]
+                MessageItem(
+                    message = message,
+                    onRepeatMessage = onRepeatMessage
+                )
+
+                // Показываем разделитель после сообщения, если его индекс есть в списке
+                if (index in dialogSeparatorIndices) {
+                    DialogSeparator()
+                }
             }
 
             // Индикатор загрузки

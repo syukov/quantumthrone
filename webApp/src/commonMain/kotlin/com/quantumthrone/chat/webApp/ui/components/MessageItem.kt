@@ -11,6 +11,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -20,6 +21,7 @@ import com.quantumthrone.chat.webApp.viewmodel.ChatScreenMessage
 @Composable
 fun MessageItem(
     message: ChatScreenMessage,
+    onRepeatMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isUser = message.role == MessageRole.USER
@@ -54,6 +56,20 @@ fun MessageItem(
                             MaterialTheme.colorScheme.onSecondaryContainer
                         }
                     )
+                }
+
+                // Показываем кнопку "повторить" для сообщений пользователя
+                if (isUser) {
+                    TextButton(
+                        onClick = { onRepeatMessage(message.text) },
+                        modifier = Modifier.padding(top = 4.dp)
+                    ) {
+                        Text(
+                            text = "повторить",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                        )
+                    }
                 }
 
                 // Показываем информацию о токенах только для ответов ассистента
