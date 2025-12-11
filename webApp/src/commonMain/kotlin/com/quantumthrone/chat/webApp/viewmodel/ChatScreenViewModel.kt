@@ -79,6 +79,10 @@ class ChatScreenViewModel : ViewModel() {
         _state.update { it.copy(setting = it.setting.copy(maxTokens = text)) }
     }
 
+    fun onUserMessagesCountToSummarizeChange(text: String) {
+        _state.update { it.copy(setting = it.setting.copy(userMessagesCountToSummarize = text)) }
+    }
+
     fun onModelChange(model: ModelInfo) {
         _state.update { it.copy(setting = it.setting.copy(selectedModel = model)) }
     }
@@ -95,7 +99,7 @@ class ChatScreenViewModel : ViewModel() {
         _state.update { it.copy(isSettingsPanelOpen = !it.isSettingsPanelOpen) }
     }
 
-    fun sendMessage() {
+    fun onSendMessageClick() {
         val messageText = _state.value.currentInput.trim()
         val selectedModel = _state.value.setting.selectedModel
 
@@ -110,94 +114,133 @@ class ChatScreenViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                val userMessage = ChatItem.UserMessage(
-                    id = generateMessageId(),
-                    text = messageText,
-                )
+                val userMessageCountFromLastSummarizing =
+                    _state.value.currentDialogItemsFromLastSummarizing()
+                        .filterIsInstance<ChatItem.UserMessage>()
 
-                _state.update {
-                    it.copy(
-                        chatItems = it.chatItems + userMessage, // Добавляем айтем с сообщением пользователя
-                        currentInput = "", // Очищаем input
-                        isLoading = true, // Отображаем загрузку
-                        error = null // Очищаем ошибку
-                    )
+                val countToSummarize =
+                    _state.value.setting.userMessagesCountToSummarize.toIntOrNull() ?: Int.MAX_VALUE
+                if (userMessageCountFromLastSummarizing.size >= countToSummarize) {
+                    sendMessage(messageText, selectedModel, isSummarizing = true)
                 }
 
-                val request = _state.value.run {
-                    // Фильтруем сообщения: берем только те, что после последнего разделителя
-                    val lastDialogFinishIndex =
-                        chatItems.indexOfLast { it is ChatItem.DialogFinish }.takeIf { it > 0 }
-
-                    val itemsOfLastDialog = if (lastDialogFinishIndex != null) {
-                        chatItems.drop(lastDialogFinishIndex + 1)
-                    } else {
-                        chatItems
-                    }
-
-                    val messagesToSend = itemsOfLastDialog.mapNotNull {
-                        when (it) {
-                            is ChatItem.AssistantMessage -> ChatMessage(
-                                role = MessageRole.ASSISTANT,
-                                content = it.text,
-                            )
-
-                            is ChatItem.UserMessage -> ChatMessage(
-                                role = MessageRole.ASSISTANT,
-                                content = it.text,
-                            )
-
-                            is ChatItem.DialogFinish,
-                            is ChatItem.Summary -> null
-                        }
-                    }
-
-                    RequestSendMessages(
-                        systemPrompt = setting.systemPrompt.takeIf { it.isNotBlank() },
-                        temperature = setting.temperature.toFloatOrNull()
-                            ?.takeIf { it in 0.0..1.0 },
-                        topK = setting.topK.toIntOrNull()
-                            ?.takeIf { it > 0 },
-                        topP = setting.topP.toFloatOrNull()
-                            ?.takeIf { it in 0.0..1.0 },
-                        maxTokens = setting.maxTokens.toIntOrNull()
-                            ?.takeIf { it > 0 },
-                        messages = messagesToSend,
-                        modelInfo = selectedModel
-                    )
-                }
-
-                // Отправляем запрос к API с полной историей сообщений
-                val result = apiClient.sendMessages(request)
-
-                result.fold(
-                    onSuccess = { response ->
-                        // Добавляем ответ ассистента
-                        val assistantMessage = ChatItem.AssistantMessage(
-                            id = generateMessageId(),
-                            text = response.response,
-                            inputTokens = response.inputTokens,
-                            outputTokens = response.outputTokens,
-                        )
-                        _state.update {
-                            it.copy(chatItems = it.chatItems + assistantMessage)
-                        }
-                    },
-                    onFailure = { exception ->
-                        println("ERROR: Failed to send message to API: ${exception.message}")
-                        exception.printStackTrace()
-                        _state.update {
-                            it.copy(
-                                error = exception.message
-                                    ?: "Произошла ошибка при отправке сообщения"
-                            )
-                        }
-                    }
-                )
+                sendMessage(messageText, selectedModel, isSummarizing = false)
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }
         }
+    }
+
+
+    private suspend fun sendMessage(
+        messageText: String,
+        selectedModel: ModelInfo,
+        isSummarizing: Boolean
+    ) {
+        val userMessage = ChatItem.UserMessage(
+            id = randomId(),
+            text = messageText,
+        )
+
+        _state.update {
+            // Добавляем айтем с сообщением пользователя если это не summarizing сообщение
+            val chatItems = if (isSummarizing) it.chatItems else it.chatItems + userMessage
+            it.copy(
+                chatItems = chatItems,
+                currentInput = "", // Очищаем input
+                isLoading = true, // Отображаем загрузку
+                error = null // Очищаем ошибку
+            )
+        }
+
+        val request = _state.value.run {
+            // Фильтруем сообщения: берем только те, что после последнего разделителя
+            val itemsToSend = currentDialogItemsFromLastSummarizing().let {
+                if (isSummarizing) {
+                    it + ChatItem.UserMessage(randomId(), SUMMARIZING_PROMPT)
+                } else {
+                    it
+                }
+            }
+
+            val messagesToSend = itemsToSend.mapNotNull {
+                when (it) {
+                    is ChatItem.AssistantMessage -> ChatMessage(
+                        role = MessageRole.ASSISTANT,
+                        content = it.text,
+                    )
+
+                    is ChatItem.UserMessage -> ChatMessage(
+                        role = MessageRole.USER,
+                        content = it.text,
+                    )
+
+                    is ChatItem.DialogSummary -> ChatMessage(
+                        role = MessageRole.ASSISTANT,
+                        content = it.text,
+                    )
+
+                    is ChatItem.DialogFinish -> {
+                        null
+                    }
+                }
+            }
+
+            RequestSendMessages(
+                systemPrompt = if (isSummarizing) {
+                    SUMMARIZING_SYSTEM_PROMPT
+                } else {
+                    setting.systemPrompt.takeIf { it.isNotBlank() }
+                },
+                temperature = setting.temperature.toFloatOrNull()
+                    ?.takeIf { it in 0.0..1.0 },
+                topK = setting.topK.toIntOrNull()
+                    ?.takeIf { it > 0 },
+                topP = setting.topP.toFloatOrNull()
+                    ?.takeIf { it in 0.0..1.0 },
+                maxTokens = setting.maxTokens.toIntOrNull()
+                    ?.takeIf { it > 0 },
+                messages = messagesToSend,
+                modelInfo = selectedModel
+            )
+        }
+
+        // Отправляем запрос к API с полной историей сообщений
+        val result = apiClient.sendMessages(request)
+
+        result.fold(
+            onSuccess = { response ->
+                // Добавляем ответ ассистента
+                val responseMessage = if (isSummarizing) {
+                    ChatItem.DialogSummary(
+                        id = randomId(),
+                        text = response.response,
+                        inputTokens = response.inputTokens,
+                        outputTokens = response.outputTokens,
+                    )
+                } else {
+                    ChatItem.AssistantMessage(
+                        id = randomId(),
+                        text = response.response,
+                        inputTokens = response.inputTokens,
+                        outputTokens = response.outputTokens,
+                    )
+                }
+                _state.update {
+                    it.copy(chatItems = it.chatItems + responseMessage)
+                }
+            },
+            onFailure = { exception ->
+                println("ERROR: Failed to send message to API: ${exception.message}")
+                exception.printStackTrace()
+                _state.update {
+                    it.copy(
+                        error = exception.message
+                            ?: "Произошла ошибка при отправке сообщения"
+                    )
+                }
+            }
+        )
     }
 
     fun clearError() {
@@ -206,17 +249,42 @@ class ChatScreenViewModel : ViewModel() {
 
     fun finishDialog() {
         _state.update {
-            it.copy(chatItems = it.chatItems + ChatItem.DialogFinish(generateMessageId()))
+            it.copy(chatItems = it.chatItems + ChatItem.DialogFinish(randomId()))
         }
     }
 
     @OptIn(ExperimentalUuidApi::class)
-    private fun generateMessageId(): String {
+    private fun randomId(): String {
         return Uuid.random().toHexString()
     }
 
     override fun onCleared() {
         super.onCleared()
         apiClient.close()
+    }
+}
+
+
+private fun ChatScreenState.currentDialogItems(): List<ChatItem> {
+    val lastDialogFinishIndex =
+        chatItems.indexOfLast { it is ChatItem.DialogFinish }.takeIf { it > 0 }
+
+    return if (lastDialogFinishIndex != null) {
+        chatItems.drop(lastDialogFinishIndex + 1)
+    } else {
+        chatItems
+    }
+}
+
+private fun ChatScreenState.currentDialogItemsFromLastSummarizing(): List<ChatItem> {
+    val currentDialogItems = currentDialogItems()
+
+    val lastDialogSummaryIndex =
+        currentDialogItems.indexOfLast { it is ChatItem.DialogFinish }.takeIf { it > 0 }
+
+    return if (lastDialogSummaryIndex != null) {
+        currentDialogItems.drop(lastDialogSummaryIndex)
+    } else {
+        currentDialogItems
     }
 }

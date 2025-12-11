@@ -103,7 +103,7 @@ fun ChatScreenUI(
                         modifier = Modifier.fillMaxWidth(),
                         value = state.currentInput,
                         onValueChange = viewModel::onMessageChange,
-                        onSend = viewModel::sendMessage,
+                        onSend = viewModel::onSendMessageClick,
                         enabled = !state.isLoading
                     )
                 }
@@ -119,6 +119,7 @@ fun ChatScreenUI(
                         onTopKChange = viewModel::onTopKChange,
                         onTopPChange = viewModel::onTopPChange,
                         onMaxTokensChange = viewModel::onMaxTokensChange,
+                        onUserMessagesCountToSummarizeChange = viewModel::onUserMessagesCountToSummarizeChange,
                         onModelChange = viewModel::onModelChange,
                     )
                 }

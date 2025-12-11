@@ -34,6 +34,7 @@ fun SettingsPanel(
     onTopKChange: (String) -> Unit,
     onTopPChange: (String) -> Unit,
     onMaxTokensChange: (String) -> Unit,
+    onUserMessagesCountToSummarizeChange: (String) -> Unit,
     onModelChange: (ModelInfo) -> Unit,
 ) {
     Surface(
@@ -114,6 +115,23 @@ fun SettingsPanel(
                     value = settings.maxTokens,
                     onValueChange = onMaxTokensChange,
                     placeholder = { Text("Default (1024)") },
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Messages to Summarize:"
+                )
+                OutlinedTextField(
+                    modifier = Modifier.weight(2f).padding(start = 16.dp),
+                    value = settings.userMessagesCountToSummarize,
+                    onValueChange = onUserMessagesCountToSummarizeChange,
+                    placeholder = { Text("Default (2)") },
                 )
             }
 

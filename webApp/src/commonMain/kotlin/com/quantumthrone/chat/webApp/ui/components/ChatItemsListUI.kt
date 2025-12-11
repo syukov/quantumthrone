@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.quantumthrone.chat.webApp.ui.components.items.AssistantMessageItemUI
 import com.quantumthrone.chat.webApp.ui.components.items.DialogFinishItemUI
+import com.quantumthrone.chat.webApp.ui.components.items.DialogSummaryItemUI
 import com.quantumthrone.chat.webApp.ui.components.items.UserMessageItemUI
 import com.quantumthrone.chat.webApp.viewmodel.ChatItem
 
@@ -61,19 +62,19 @@ fun ChatItemsListUI(
 
                 when (item) {
                     is ChatItem.AssistantMessage -> {
-                        AssistantMessageItemUI(item = item)
+                        AssistantMessageItemUI(item)
                     }
 
                     is ChatItem.UserMessage -> {
-                        UserMessageItemUI(item = item, onRepeatMessage = onRepeatMessage)
+                        UserMessageItemUI(item, onRepeatMessage)
                     }
 
                     is ChatItem.DialogFinish -> {
                         DialogFinishItemUI()
                     }
 
-                    is ChatItem.Summary -> {
-                        // TODO
+                    is ChatItem.DialogSummary -> {
+                        DialogSummaryItemUI(item)
                     }
                 }
             }

@@ -12,11 +12,12 @@ data class ChatScreenState(
 )
 
 data class ChatScreenSetting(
-    val systemPrompt: String = "",
+    val systemPrompt: String = "Ты дружелюбный ассистент",
     val temperature: String = "",
     val topK: String = "",
     val topP: String = "",
     val maxTokens: String = "",
+    val userMessagesCountToSummarize: String = "",
     val availableModels: List<ModelInfo> = emptyList(),
     val selectedModel: ModelInfo? = null,
 )
@@ -37,11 +38,14 @@ sealed interface ChatItem {
         val outputTokens: Int? = null,
     ) : ChatItem
 
-    data class DialogFinish(
+    data class DialogSummary(
         override val id: String,
+        val text: String,
+        val inputTokens: Int? = null,
+        val outputTokens: Int? = null,
     ) : ChatItem
 
-    data class Summary(
+    data class DialogFinish(
         override val id: String,
     ) : ChatItem
 }

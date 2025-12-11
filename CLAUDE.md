@@ -37,32 +37,60 @@ quantumthrone_chat/
 
 **Структура UI**:
 
-- `ui/App.kt` - точка входа приложения
-- `ui/screens/ChatScreen.kt` - основной экран чата
+- `ui/App.kt` - точка входа приложения, инициализация MaterialTheme
+- `ui/screens/ChatScreen.kt` - основной экран чата с Scaffold, TopAppBar и двухколоночным layout
 - `ui/components/` - переиспользуемые компоненты UI:
-    - `MessageList.kt` - список сообщений
-    - `MessageItem.kt` - отдельное сообщение
-    - `MessageInput.kt` - поле ввода сообщения
-    - `SettingsPanel.kt` - панель настроек
-    - `SystemPromptInput.kt` - ввод системного промпта
+    - `ChatItemsListUI.kt` - список сообщений с LazyColumn и автопрокруткой
+    - `MessageInputUI.kt` - поле ввода сообщения с кнопкой отправки
+    - `settings/SettingsPanel.kt` - боковая панель настроек
+    - `settings/SystemPromptInput.kt` - текстовое поле для системного промпта
+    - `items/UserMessageItemUI.kt` - отображение сообщения пользователя с кнопкой повтора
+    - `items/AssistantMessageItemUI.kt` - отображение ответа ассистента с токенами
+    - `items/DialogFinishItemUI.kt` - визуальный разделитель диалогов
 
-**ViewModel**:
+**ViewModel и State**:
 
-- `viewmodel/ChatScreenViewModel.kt` - бизнес-логика чата
-- `viewmodel/ChatScreenState.kt` - состояние экрана чата
+- `viewmodel/ChatScreenViewModel.kt` - бизнес-логика чата:
+    - Загрузка списка моделей при инициализации
+    - Отправка сообщений с полной историей диалога
+    - Управление состоянием (загрузка, ошибки, input)
+    - Фильтрация сообщений по последнему разделителю диалога
+    - Обработка завершения диалога
+- `viewmodel/ChatScreenState.kt` - состояние экрана:
+    - `ChatItem` - sealed interface с типами: UserMessage, AssistantMessage, DialogFinish, Summary
+    - `ChatScreenSetting` - настройки: systemPrompt, temperature, topK, topP, maxTokens, модели
 
 **Сетевой слой**:
 
-- `client/ApiClient.kt` - клиент для общения с сервером
-- `client/ktor/KtorHttpClient.kt` - HTTP клиент на Ktor
-- `client/ktor/KtorPostRequest.kt` - POST запросы
+- `client/ApiClient.kt` - клиент для общения с сервером:
+    - `getModels()` - получение списка доступных моделей
+    - `sendMessages(request)` - отправка сообщений с настройками
+- `client/ktor/KtorHttpClient.kt` - настройка HTTP клиента на Ktor
+- `client/ktor/KtorPostRequest.kt` - типизированные POST запросы
+- `client/ktor/KtorGetRequest.kt` - типизированные GET запросы
 
 **Технологии**:
 
-- Compose Multiplatform для UI
+- Compose Multiplatform для UI (Material3 dark theme)
 - Ktor Client для HTTP запросов
 - Lifecycle ViewModel для управления состоянием
+- kotlinx.coroutines для асинхронности
+- kotlin.uuid для генерации ID сообщений
 - Kotlin/Wasm и Kotlin/JS таргеты
+
+**Особенности реализации**:
+
+- **История диалогов**: чат хранит все сообщения, но отправляет только те, что после последнего
+  `DialogFinish`
+- **Управление состоянием**: используется MutableStateFlow с immutable updates через `.update`
+- **Выделяемый текст**: текст в сообщениях можно выделять и копировать
+- **Настройки моделей**:
+    - temperature (0.0-1.0)
+    - topK (>0)
+    - topP (0.0-1.0)
+    - maxTokens (>0, по умолчанию 1024)
+- **Отображение токенов**: для ответов ассистента показываются inputTokens и outputTokens
+- **Обработка ошибок**: через Snackbar с автоматическим очищением
 
 #### 2. Сервер (server)
 
@@ -271,13 +299,30 @@ OPENAI_API_KEY=sk-proj-...
 
 ## Текущие возможности
 
-- Отправка сообщений в различные AI модели (Claude и OpenAI)
-- Выбор модели из доступных вариантов через API `/models`
-- Настраиваемый системный промпт
-- Настройка температуры ответов (0.0-1.0)
-- История всех сообщений в чате
-- Прокси-сервер для безопасной работы с внешними API
-- Поддержка моделей:
+- **Мультимодельный чат**: отправка сообщений в различные AI модели (Claude и OpenAI)
+- **Выбор модели**: динамическая загрузка списка доступных моделей через API `/models`
+- **Настраиваемые параметры генерации**:
+    - Системный промпт (многострочный)
+    - Temperature (0.0-1.0) - контроль случайности ответов
+    - Top K (>0) - ограничение выборки токенов
+    - Top P (0.0-1.0) - nucleus sampling
+    - Max Tokens (>0) - максимальная длина ответа
+- **Управление диалогами**:
+    - История всех сообщений в чате
+    - Разделение диалогов через "Закончить диалог" (DialogFinish)
+    - Отправка только актуального диалога (после последнего разделителя)
+    - Сохранение полной истории в UI
+- **Удобный интерфейс**:
+    - Dark theme Material3
+    - Двухколоночный layout (чат + настройки)
+    - Автопрокрутка к новым сообщениям
+    - Выделяемый текст в сообщениях
+    - Кнопка повтора сообщений пользователя
+    - Отображение количества токенов (input/output)
+    - Индикатор загрузки при ожидании ответа
+    - Snackbar для отображения ошибок
+- **Безопасность**: прокси-сервер для безопасной работы с внешними API
+- **Поддерживаемые модели**:
     - Anthropic Claude: `claude-3-haiku-20240307`
     - OpenAI: `gpt-4o`, `gpt-4o-mini`, `o1`, `o1-mini`
 
@@ -286,7 +331,8 @@ OPENAI_API_KEY=sk-proj-...
 - Сервер использует синхронные запросы к AI API (без стриминга)
 - История чата хранится только в памяти клиента (не персистентна)
 - CORS настроен для всех хостов (нужно изменить для продакшна)
-- max_tokens для всех моделей установлен в 1024
+- Нет валидации параметров на клиенте (только на сервере)
+- Sealed class ChatItem.Summary еще не реализован в UI
 
 ## Полезные ссылки
 
