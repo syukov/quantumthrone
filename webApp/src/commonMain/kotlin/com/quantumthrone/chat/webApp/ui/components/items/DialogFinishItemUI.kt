@@ -1,4 +1,4 @@
-package com.quantumthrone.chat.webApp.ui.components
+package com.quantumthrone.chat.webApp.ui.components.items
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun DialogSeparator(modifier: Modifier = Modifier) {
+fun DialogFinishItemUI(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()

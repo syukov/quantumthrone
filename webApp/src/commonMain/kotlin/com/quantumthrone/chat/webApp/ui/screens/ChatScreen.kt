@@ -26,23 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.quantumthrone.chat.webApp.ui.components.MessageInput
-import com.quantumthrone.chat.webApp.ui.components.MessageList
-import com.quantumthrone.chat.webApp.ui.components.SettingsPanel
+import com.quantumthrone.chat.webApp.ui.components.ChatItemsListUI
+import com.quantumthrone.chat.webApp.ui.components.MessageInputUI
+import com.quantumthrone.chat.webApp.ui.components.settings.SettingsPanel
 import com.quantumthrone.chat.webApp.viewmodel.ChatScreenViewModel
-import org.jetbrains.compose.ui.tooling.preview.Preview
-
-@Preview
-@Composable
-fun Preview() {
-    MaterialTheme {
-        ChatScreen()
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatScreen(
+fun ChatScreenUI(
     modifier: Modifier = Modifier,
     viewModel: ChatScreenViewModel = viewModel { ChatScreenViewModel() }
 ) {
@@ -68,8 +59,8 @@ fun ChatScreen(
                         titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ),
                     actions = {
-                        Button(onClick = viewModel::clearHistory) {
-                            Text("Очистить")
+                        Button(onClick = viewModel::finishDialog) {
+                            Text("Закончить диалог")
                         }
                         Spacer(modifier = Modifier.width(16.dp))
                         Button(onClick = viewModel::toggleSettingsPanel) {
@@ -99,17 +90,16 @@ fun ChatScreen(
                         .weight(2f)
                         .fillMaxSize()
                 ) {
-                    MessageList(
-                        messages = state.messages,
+                    ChatItemsListUI(
+                        items = state.chatItems,
                         isLoading = state.isLoading,
-                        dialogSeparatorIndices = state.dialogSeparatorIndices,
                         onRepeatMessage = viewModel::onRepeatMessage,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
                     )
 
-                    MessageInput(
+                    MessageInputUI(
                         modifier = Modifier.fillMaxWidth(),
                         value = state.currentInput,
                         onValueChange = viewModel::onMessageChange,
@@ -124,8 +114,6 @@ fun ChatScreen(
                             .weight(1f)
                             .fillMaxSize(),
                         settings = state.setting,
-                        availableModels = state.availableModels,
-                        selectedModel = state.selectedModel,
                         onSystemPromptChange = viewModel::onSystemPromptChange,
                         onTemperatureChange = viewModel::onTemperatureChange,
                         onTopKChange = viewModel::onTopKChange,

@@ -1,4 +1,4 @@
-package com.quantumthrone.chat.webApp.ui.components
+package com.quantumthrone.chat.webApp.ui.components.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,8 +28,6 @@ import com.quantumthrone.chat.webApp.viewmodel.ChatScreenSetting
 @Composable
 fun SettingsPanel(
     settings: ChatScreenSetting,
-    availableModels: List<ModelInfo>,
-    selectedModel: ModelInfo?,
     modifier: Modifier = Modifier,
     onSystemPromptChange: (String) -> Unit,
     onTemperatureChange: (String) -> Unit,
@@ -138,7 +136,8 @@ fun SettingsPanel(
                     modifier = Modifier.weight(1f).padding(start = 16.dp)
                 ) {
                     OutlinedTextField(
-                        value = selectedModel?.let { "${it.vendor.name} / ${it.name}" } ?: "",
+                        value = settings.selectedModel?.let { "${it.vendor.name} / ${it.name}" }
+                            ?: "",
                         onValueChange = {},
                         readOnly = true,
                         trailingIcon = {
@@ -154,7 +153,7 @@ fun SettingsPanel(
                         expanded = expanded,
                         onDismissRequest = { expanded = false }
                     ) {
-                        availableModels.forEach { model ->
+                        settings.availableModels.forEach { model ->
                             DropdownMenuItem(
                                 text = { Text("${model.vendor.name} / ${model.name}") },
                                 onClick = {

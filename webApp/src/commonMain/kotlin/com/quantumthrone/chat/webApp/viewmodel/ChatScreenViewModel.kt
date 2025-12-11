@@ -35,8 +35,10 @@ class ChatScreenViewModel : ViewModel() {
                         val models = response.models
                         _state.update {
                             it.copy(
-                                availableModels = models,
-                                selectedModel = models.firstOrNull()
+                                setting = it.setting.copy(
+                                    availableModels = models,
+                                    selectedModel = models.firstOrNull()
+                                )
                             )
                         }
                     },
@@ -78,7 +80,7 @@ class ChatScreenViewModel : ViewModel() {
     }
 
     fun onModelChange(model: ModelInfo) {
-        _state.update { it.copy(selectedModel = model) }
+        _state.update { it.copy(setting = it.setting.copy(selectedModel = model)) }
     }
 
     fun onMessageChange(text: String) {
@@ -95,7 +97,7 @@ class ChatScreenViewModel : ViewModel() {
 
     fun sendMessage() {
         val messageText = _state.value.currentInput.trim()
-        val selectedModel = _state.value.selectedModel
+        val selectedModel = _state.value.setting.selectedModel
 
         if (messageText.isEmpty() || _state.value.isLoading) {
             return
@@ -108,28 +110,46 @@ class ChatScreenViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                _state.update { it.copy(isLoading = true, error = null) }
-
-                // Добавляем сообщение пользователя
-                val userMessage = ChatScreenMessage(
+                val userMessage = ChatItem.UserMessage(
                     id = generateMessageId(),
-                    role = MessageRole.USER,
                     text = messageText,
                 )
+
                 _state.update {
                     it.copy(
-                        messages = it.messages + userMessage,
-                        currentInput = ""
+                        chatItems = it.chatItems + userMessage, // Добавляем айтем с сообщением пользователя
+                        currentInput = "", // Очищаем input
+                        isLoading = true, // Отображаем загрузку
+                        error = null // Очищаем ошибку
                     )
                 }
 
                 val request = _state.value.run {
                     // Фильтруем сообщения: берем только те, что после последнего разделителя
-                    val lastSeparatorIndex = dialogSeparatorIndices.lastOrNull()
-                    val messagesToSend = if (lastSeparatorIndex != null) {
-                        messages.drop(lastSeparatorIndex + 1)
+                    val lastDialogFinishIndex =
+                        chatItems.indexOfLast { it is ChatItem.DialogFinish }.takeIf { it > 0 }
+
+                    val itemsOfLastDialog = if (lastDialogFinishIndex != null) {
+                        chatItems.drop(lastDialogFinishIndex + 1)
                     } else {
-                        messages
+                        chatItems
+                    }
+
+                    val messagesToSend = itemsOfLastDialog.mapNotNull {
+                        when (it) {
+                            is ChatItem.AssistantMessage -> ChatMessage(
+                                role = MessageRole.ASSISTANT,
+                                content = it.text,
+                            )
+
+                            is ChatItem.UserMessage -> ChatMessage(
+                                role = MessageRole.ASSISTANT,
+                                content = it.text,
+                            )
+
+                            is ChatItem.DialogFinish,
+                            is ChatItem.Summary -> null
+                        }
                     }
 
                     RequestSendMessages(
@@ -142,12 +162,7 @@ class ChatScreenViewModel : ViewModel() {
                             ?.takeIf { it in 0.0..1.0 },
                         maxTokens = setting.maxTokens.toIntOrNull()
                             ?.takeIf { it > 0 },
-                        messages = messagesToSend.map {
-                            ChatMessage(
-                                role = it.role,
-                                content = it.text,
-                            )
-                        },
+                        messages = messagesToSend,
                         modelInfo = selectedModel
                     )
                 }
@@ -158,15 +173,14 @@ class ChatScreenViewModel : ViewModel() {
                 result.fold(
                     onSuccess = { response ->
                         // Добавляем ответ ассистента
-                        val assistantMessage = ChatScreenMessage(
+                        val assistantMessage = ChatItem.AssistantMessage(
                             id = generateMessageId(),
-                            role = MessageRole.ASSISTANT,
                             text = response.response,
                             inputTokens = response.inputTokens,
                             outputTokens = response.outputTokens,
                         )
                         _state.update {
-                            it.copy(messages = it.messages + assistantMessage)
+                            it.copy(chatItems = it.chatItems + assistantMessage)
                         }
                     },
                     onFailure = { exception ->
@@ -190,17 +204,9 @@ class ChatScreenViewModel : ViewModel() {
         _state.update { it.copy(error = null) }
     }
 
-    fun clearHistory() {
-        _state.update { currentState ->
-            // Добавляем текущий индекс последнего сообщения в список разделителей
-            val lastMessageIndex = currentState.messages.size - 1
-            if (lastMessageIndex >= 0) {
-                currentState.copy(
-                    dialogSeparatorIndices = currentState.dialogSeparatorIndices + lastMessageIndex
-                )
-            } else {
-                currentState
-            }
+    fun finishDialog() {
+        _state.update {
+            it.copy(chatItems = it.chatItems + ChatItem.DialogFinish(generateMessageId()))
         }
     }
 

@@ -24,7 +24,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun MessageInput(
+fun MessageInputUI(
     value: String,
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,

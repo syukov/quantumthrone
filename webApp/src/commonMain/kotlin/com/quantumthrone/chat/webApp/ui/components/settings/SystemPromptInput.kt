@@ -1,4 +1,4 @@
-package com.quantumthrone.chat.webApp.ui.components
+package com.quantumthrone.chat.webApp.ui.components.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.sizeIn

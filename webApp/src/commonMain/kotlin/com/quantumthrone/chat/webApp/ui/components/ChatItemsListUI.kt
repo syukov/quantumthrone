@@ -15,26 +15,28 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.quantumthrone.chat.webApp.viewmodel.ChatScreenMessage
+import com.quantumthrone.chat.webApp.ui.components.items.AssistantMessageItemUI
+import com.quantumthrone.chat.webApp.ui.components.items.DialogFinishItemUI
+import com.quantumthrone.chat.webApp.ui.components.items.UserMessageItemUI
+import com.quantumthrone.chat.webApp.viewmodel.ChatItem
 
 @Composable
-fun MessageList(
-    messages: List<ChatScreenMessage>,
+fun ChatItemsListUI(
+    items: List<ChatItem>,
     isLoading: Boolean,
-    dialogSeparatorIndices: List<Int>,
     onRepeatMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
 
     // Автопрокрутка к последнему сообщению
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
+    LaunchedEffect(items.size) {
+        if (items.isNotEmpty()) {
+            listState.animateScrollToItem(items.size - 1)
         }
     }
 
-    if (messages.isEmpty() && !isLoading) {
+    if (items.isEmpty() && !isLoading) {
         // Пустое состояние
         Box(
             modifier = modifier.fillMaxSize(),
@@ -53,16 +55,26 @@ fun MessageList(
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(messages.size) { index ->
-                val message = messages[index]
-                MessageItem(
-                    message = message,
-                    onRepeatMessage = onRepeatMessage
-                )
+            items(items.size) { index ->
 
-                // Показываем разделитель после сообщения, если его индекс есть в списке
-                if (index in dialogSeparatorIndices) {
-                    DialogSeparator()
+                val item = items[index]
+
+                when (item) {
+                    is ChatItem.AssistantMessage -> {
+                        AssistantMessageItemUI(item = item)
+                    }
+
+                    is ChatItem.UserMessage -> {
+                        UserMessageItemUI(item = item, onRepeatMessage = onRepeatMessage)
+                    }
+
+                    is ChatItem.DialogFinish -> {
+                        DialogFinishItemUI()
+                    }
+
+                    is ChatItem.Summary -> {
+                        // TODO
+                    }
                 }
             }
 
