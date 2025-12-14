@@ -7,6 +7,9 @@ import com.quantumthrone.chat.shared.server_api.models.MessageRole
 import com.quantumthrone.chat.shared.server_api.models.ModelInfo
 import com.quantumthrone.chat.shared.server_api.send_messages.RequestSendMessages
 import com.quantumthrone.chat.webApp.client.ApiClient
+import com.quantumthrone.chat.webApp.storage.LocalStorageRepository
+import com.quantumthrone.chat.webApp.storage.Storage
+import com.quantumthrone.chat.webApp.storage.StoredChatState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,12 +21,98 @@ import kotlin.uuid.Uuid
 class ChatScreenViewModel : ViewModel() {
 
     private val apiClient = ApiClient()
+    private val storageRepository = LocalStorageRepository(Storage())
 
     private val _state = MutableStateFlow(ChatScreenState())
     val state: StateFlow<ChatScreenState> = _state.asStateFlow()
 
+    private val _pendingRestoreState = MutableStateFlow<StoredChatState?>(null)
+    val pendingRestoreState: StateFlow<StoredChatState?> = _pendingRestoreState.asStateFlow()
+
     init {
+        println("ChatScreenViewModel: init")
+        checkForStoredState()
         loadModels()
+    }
+
+    private fun checkForStoredState() {
+        viewModelScope.launch {
+            try {
+                val result = storageRepository.loadState()
+                result.fold(
+                    onSuccess = { storedState ->
+                        println("storedState=$storedState")
+                        if (storedState != null) {
+                            _pendingRestoreState.value = storedState
+                        }
+                    },
+                    onFailure = { exception ->
+                        println("ERROR: Failed to load stored state: ${exception.message}")
+                        exception.printStackTrace()
+                        // Очищаем поврежденное состояние
+                        storageRepository.clearState()
+                    }
+                )
+            } catch (e: Exception) {
+                println("ERROR: Exception while checking stored state: ${e.message}")
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun restoreSession() {
+        val storedState = _pendingRestoreState.value ?: return
+
+        viewModelScope.launch {
+            try {
+                val restoredChatItems = storageRepository.restoreChatItems(storedState)
+                val restoredSetting = storageRepository.restoreSetting(
+                    storedState,
+                    _state.value.setting.availableModels
+                )
+
+                _state.update {
+                    it.copy(
+                        chatItems = restoredChatItems,
+                        currentInput = storedState.currentInput,
+                        setting = restoredSetting
+                    )
+                }
+
+                _pendingRestoreState.value = null
+            } catch (e: Exception) {
+                println("ERROR: Failed to restore session: ${e.message}")
+                e.printStackTrace()
+                _state.update {
+                    it.copy(error = "Не удалось восстановить сессию: ${e.message}")
+                }
+                startNewSession()
+            }
+        }
+    }
+
+    fun startNewSession() {
+        viewModelScope.launch {
+            storageRepository.clearState()
+            _pendingRestoreState.value = null
+        }
+    }
+
+    private fun saveCurrentState() {
+        viewModelScope.launch {
+            try {
+                val currentState = _state.value
+                val res = storageRepository.saveState(
+                    chatItems = currentState.chatItems,
+                    currentInput = currentState.currentInput,
+                    setting = currentState.setting
+                )
+                println("saveCurrentState res=$res")
+            } catch (e: Exception) {
+                println("ERROR: Failed to save state: ${e.message}")
+                e.printStackTrace()
+            }
+        }
     }
 
     private fun loadModels() {
@@ -61,34 +150,42 @@ class ChatScreenViewModel : ViewModel() {
 
     fun onSystemPromptChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(systemPrompt = text)) }
+        saveCurrentState()
     }
 
     fun onTemperatureChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(temperature = text)) }
+        saveCurrentState()
     }
 
     fun onTopKChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(topK = text)) }
+        saveCurrentState()
     }
 
     fun onTopPChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(topP = text)) }
+        saveCurrentState()
     }
 
     fun onMaxTokensChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(maxTokens = text)) }
+        saveCurrentState()
     }
 
     fun onUserMessagesCountToSummarizeChange(text: String) {
         _state.update { it.copy(setting = it.setting.copy(userMessagesCountToSummarize = text)) }
+        saveCurrentState()
     }
 
     fun onModelChange(model: ModelInfo) {
         _state.update { it.copy(setting = it.setting.copy(selectedModel = model)) }
+        saveCurrentState()
     }
 
     fun onMessageChange(text: String) {
         _state.update { it.copy(currentInput = text) }
+        saveCurrentState()
     }
 
     fun onRepeatMessage(messageText: String) {
@@ -229,6 +326,7 @@ class ChatScreenViewModel : ViewModel() {
                 _state.update {
                     it.copy(chatItems = it.chatItems + responseMessage)
                 }
+                saveCurrentState()
             },
             onFailure = { exception ->
                 println("ERROR: Failed to send message to API: ${exception.message}")
@@ -251,6 +349,7 @@ class ChatScreenViewModel : ViewModel() {
         _state.update {
             it.copy(chatItems = it.chatItems + ChatItem.DialogFinish(randomId()))
         }
+        saveCurrentState()
     }
 
     @OptIn(ExperimentalUuidApi::class)

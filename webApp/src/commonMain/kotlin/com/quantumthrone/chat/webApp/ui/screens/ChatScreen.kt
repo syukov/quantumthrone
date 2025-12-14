@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quantumthrone.chat.webApp.ui.components.ChatItemsListUI
 import com.quantumthrone.chat.webApp.ui.components.MessageInputUI
+import com.quantumthrone.chat.webApp.ui.components.RestoreSessionDialog
 import com.quantumthrone.chat.webApp.ui.components.settings.SettingsPanel
 import com.quantumthrone.chat.webApp.viewmodel.ChatScreenViewModel
 
@@ -38,6 +39,7 @@ fun ChatScreenUI(
     viewModel: ChatScreenViewModel = viewModel { ChatScreenViewModel() }
 ) {
     val state by viewModel.state.collectAsState()
+    val pendingRestoreState by viewModel.pendingRestoreState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Показываем ошибки через Snackbar
@@ -124,6 +126,15 @@ fun ChatScreenUI(
                     )
                 }
             }
+        }
+
+        // Показываем диалог восстановления сессии, если есть сохраненное состояние
+        pendingRestoreState?.let { storedState ->
+            RestoreSessionDialog(
+                storedState = storedState,
+                onRestore = viewModel::restoreSession,
+                onStartNew = viewModel::startNewSession
+            )
         }
     }
 }
